@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoltEdge NILM v2.4 – Smart Energy Consumption Monitoring System Using Machine Learning</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Lucide Icons via CDN (Section VI-A) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* =========================================================================
+       THEME ENGINE CSS VARIABLES (DARK MODE DEFAULT & LIGHT MODE SWITCHER)
+       ========================================================================= */
+    :root,
+    [data-theme="dark"] {
+      --bg-app: #080d19;
+      --bg-sidebar: #0b1222;
+      --bg-header: rgba(8, 13, 25, 0.9);
+      --bg-card: #0f172a;
+      --bg-card-alt: #141f38;
+      --bg-input: #080d19;
+      --bg-pill: rgba(56, 189, 248, 0.12);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.38);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-blue: #38bdf8;
+      --accent-cyan: #22d3ee;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.36);
+      --chart-grid: rgba(148, 163, 184, 0.12);
+      --chart-tick: #94a3b8;
+      --chart-legend: #cbd5e1;
+      --tooltip-bg: #0f172a;
+      --tooltip-text: #f8fafc;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f1f5f9;
+      --bg-sidebar: #ffffff;
+      --bg-header: rgba(255, 255, 255, 0.92);
+      --bg-card: #ffffff;
+      --bg-card-alt: #f8fafc;
+      --bg-input: #f8fafc;
+      --bg-pill: rgba(2, 132, 199, 0.1);
+      --border-subtle: rgba(15, 23, 42, 0.1);
+      --border-strong: rgba(2, 132, 199, 0.38);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent-blue: #0284c7;
+      --accent-cyan: #0891b2;
+      --accent-emerald: #059669;
+      --accent-amber: #d97706;
+      --accent-rose: #e11d48;
+      --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --chart-grid: rgba(15, 23, 42, 0.08);
+      --chart-tick: #475569;
+      --chart-legend: #334155;
+      --tooltip-bg: #ffffff;
+      --tooltip-text: #0f172a;
+    }
+
+    * {
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.15s ease;
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Semantic Surface & Text Classes */
+    .app-sidebar {
+      background-color: var(--bg-sidebar);
+      border-right: 1px solid var(--border-subtle);
+    }
+
+    .app-header {
+      background-color: var(--bg-header);
+      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: blur(12px);
+    }
+
+    .theme-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-card);
+    }
+
+    .theme-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .theme-subcard {
+      background-color: var(--bg-card-alt);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .theme-input {
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+    }
+
+    .theme-input:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+    }
+
+    .text-t-primary { color: var(--text-primary); }
+    .text-t-secondary { color: var(--text-secondary); }
+    .text-t-muted { color: var(--text-muted); }
+    .text-t-blue { color: var(--accent-blue); }
+    .text-t-cyan { color: var(--accent-cyan); }
+    .text-t-emerald { color: var(--accent-emerald); }
+    .text-t-amber { color: var(--accent-amber); }
+    .text-t-rose { color: var(--accent-rose); }
+
+    .nav-item {
+      color: var(--text-secondary);
+      border: 1px solid transparent;
+    }
+    .nav-item:hover {
+      background-color: var(--bg-card-alt);
+      color: var(--text-primary);
+    }
+    .nav-item.active {
+      background-color: var(--bg-pill);
+      color: var(--accent-blue);
+      border-color: var(--border-strong);
+      font-weight: 600;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-app); }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: var(--bg-card-alt);
+      height: 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      cursor: pointer;
+      border: 2px solid var(--bg-card);
+    }
+
+    /* Toggle Switch */
+    .toggle-track {
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      position: relative;
+      cursor: pointer;
+      background-color: var(--bg-card-alt);
+      border: 1px solid var(--border-subtle);
+    }
+    .toggle-track.on {
+      background-color: var(--accent-emerald);
+      border-color: var(--accent-emerald);
+    }
+    .toggle-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background-color: #ffffff;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.2s ease;
+    }
+    .toggle-track.on .toggle-thumb {
+      transform: translateX(20px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
+
+  <!-- MOBILE SIDEBAR BACKDROP -->
+  <div id="sidebarBackdrop" class="fixed inset-0 bg-black/60 z-30 hidden lg:hidden backdrop-blur-sm" onclick="toggleMobileSidebar(false)"></div>
+
+  <!-- =========================================================================
+       LEFT SIDEBAR NAVIGATION (ALL 7 PAPER SECTIONS + THEME SWITCHER)
+       ========================================================================= -->
+  <aside id="sidebar" class="app-sidebar fixed lg:sticky top-0 left-0 z-40 h-screen w-72 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+    <div>
+      <!-- Brand Header -->
+      <div class="p-5 flex items-center justify-between" style="border-bottom: 1px solid var(--border-subtle);">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl flex items-center justify-center shadow-md" style="background: linear-gradient(135deg, var(--accent-blue), var(--accent-emerald));">
+            <i data-lucide="zap" class="w-5 h-5 text-slate-950"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold tracking-tight text-base text-t-primary">VoltEdge NILM</span>
+              <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded" style="background: var(--bg-pill); color: var(--accent-blue); border: 1px solid var(--border-strong);">v2.4</span>
+            </div>
+            <p class="text-[11px] text-t-secondary mt-0.5">Smart Energy Monitoring System</p>
+          </div>
+        </div>
+        <button class="lg:hidden text-t-secondary hover:text-t-primary p-1" onclick="toggleMobileSidebar(false)" aria-label="Close menu">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Software Simulation Badge -->
+      <div class="mx-4 mt-4 p-3 rounded-xl theme-subcard text-[11px] leading-relaxed">
+        <div class="flex items-center gap-1.5 font-semibold text-t-blue mb-0.5">
+          <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+          <span>100% Software Simulation</span>
+        </div>
+        <span class="text-t-secondary">Client-side demonstration using simulated household energy data. No physical sensors or backend server.</span>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="mt-4 px-3 space-y-1" id="sidebarNav">
+        <button data-page="overview" class="nav-item active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+          <span>1. Overview Dashboard</span>
+        </button>
+
+        <button data-page="simulation" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm">
+          <span class="flex items-center gap-3">
+            <i data-lucide="sliders" class="w-4 h-4 shrink-0"></i>
+            <span>2. Live Load Simulation</span>
+          </span>
+          <span id="navActiveBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded theme-subcard text-t-emerald font-bold">4/7</span>
+        </button>
+
+        <button data-page="nilm" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm">
+          <i data-lucide="git-branch" class="w-4 h-4 shrink-0"></i>
+          <span>3. NILM Disaggregation</span>
+        </button>
+
+        <button data-page="forecast" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm">
+          <i data-lucide="trending-up" class="w-4 h-4 shrink-0"></i>
+          <span>4. 24-Hr Demand Forecast</span>
+        </button>
+
+        <button data-page="anomaly" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm">
+          <span class="flex items-center gap-3">
+            <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+            <span>5. Anomaly Monitoring</span>
+          </span>
+          <span id="navAlertCount" class="text-[10px] font-mono px-1.5 py-0.5 rounded theme-subcard text-t-secondary">0</span>
+        </button>
+
+        <button data-page="cost" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm">
+          <i data-lucide="indian-rupee" class="w-4 h-4 shrink-0"></i>
+          <span>6. Cost &amp; Recommendations</span>
+        </button>
+
+        <button data-page="architecture" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm">
+          <i data-lucide="layers" class="w-4 h-4 shrink-0"></i>
+          <span>7. Architecture &amp; Paper Info</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Sidebar Footer: Theme Switcher + Simulation Clock Summary -->
+    <div class="p-4 space-y-3" style="border-top: 1px solid var(--border-subtle);">
+      <div>
+        <span class="text-[10px] font-mono uppercase tracking-wider text-t-muted block mb-1.5">Display Theme (Sec. VI-H)</span>
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl theme-subcard">
+          <button onclick="setTheme('dark')" data-theme-btn="dark" class="theme-btn py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5">
+            <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+            <span>Dark Mode</span>
+          </button>
+          <button onclick="setTheme('light')" data-theme-btn="light" class="theme-btn py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5">
+            <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+            <span>Light Mode</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="text-xs space-y-1 pt-1">
+        <div class="flex justify-between">
+          <span class="text-t-secondary">Simulated Time:</span>
+          <span id="sidebarSimClock" class="font-mono font-semibold text-t-blue tabular-nums">00:00:00</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-t-secondary">Assumed RMS Voltage:</span>
+          <span class="font-mono font-semibold text-t-primary">230.0 V</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- =========================================================================
+       MAIN CONTENT SHELL
+       ========================================================================= -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- TOP GLOBAL CONTROL BAR -->
+    <header class="app-header sticky top-0 z-20 px-4 lg:px-6 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Left: Hamburger + Monitoring Status Badge + Simulated Clock -->
+        <div class="flex items-center gap-3">
+          <button onclick="toggleMobileSidebar(true)" class="lg:hidden p-2 rounded-xl theme-subcard text-t-primary" aria-label="Open menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+
+          <div id="globalStatusBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono font-bold border" style="background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.4); color: var(--accent-emerald);">
+            <span id="globalStatusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="globalStatusText">STATUS: NORMAL</span>
+          </div>
+
+          <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl theme-subcard text-xs font-mono">
+            <i data-lucide="clock" class="w-3.5 h-3.5 text-t-blue"></i>
+            <span class="text-t-secondary">Sim Elapsed:</span>
+            <strong id="headerSimTime" class="text-t-primary tabular-nums">00:00:00</strong>
+          </div>
+        </div>
+
+        <!-- Right: Simulation Controls (Start/Pause/Reset/Speed) + Theme Toggle + CSV Export -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center gap-1 p-1 rounded-xl theme-subcard">
+            <button id="btnSimToggle" onclick="toggleSimulationRun()" class="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 text-slate-950" style="background-color: var(--accent-emerald);">
+              <i id="iconSimToggle" data-lucide="pause" class="w-3.5 h-3.5"></i>
+              <span id="labelSimToggle">Pause</span>
+            </button>
+            <button onclick="resetSimulation()" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-t-secondary hover:text-t-primary flex items-center gap-1" title="Reset simulated energy & counters">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Reset</span>
+            </button>
+            <select id="simSpeedSelect" onchange="changeSimSpeed(this.value)" class="bg-transparent text-xs font-mono font-semibold text-t-blue px-1.5 py-1 focus:outline-none cursor-pointer" title="Simulated time acceleration">
+              <option value="60" class="bg-slate-900 text-white" selected>1s = 1m</option>
+              <option value="300" class="bg-slate-900 text-white">1s = 5m</option>
+              <option value="900" class="bg-slate-900 text-white">1s = 15m</option>
+            </select>
+          </div>
+
+          <!-- Top Header Theme Toggle Button -->
+          <button onclick="toggleTheme()" class="p-2 rounded-xl theme-subcard text-t-primary hover:opacity-80 flex items-center gap-1.5 text-xs font-semibold" title="Switch Dark / Light Theme">
+            <i id="headerThemeIcon" data-lucide="sun" class="w-4 h-4 text-t-amber"></i>
+            <span id="headerThemeLabel" class="hidden md:inline">Light</span>
+          </button>
+
+          <!-- Export CSV -->
+          <button onclick="exportReadingsCSV()" class="px-3 py-1.5 rounded-xl text-xs font-semibold theme-subcard text-t-blue hover:opacity-80 flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Export CSV</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- TOAST NOTIFICATION BANNER -->
+    <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm theme-card px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+      <i data-lucide="info" class="w-4 h-4 text-t-blue shrink-0"></i>
+      <p id="toastMessage" class="text-xs font-medium text-t-primary"></p>
+    </div>
+
+    <!-- =======================================================================
+         MAIN PAGE VIEWPORT
+         ======================================================================= -->
+    <main class="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto space-y-6">
+
+      <!-- =====================================================================
+           SECTION 1: OVERVIEW DASHBOARD
+           ===================================================================== -->
+      <section id="page-overview" class="page-section space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <div>
+            <h1 class="text-xl lg:text-2xl font-bold text-t-primary tracking-tight">VoltEdge NILM v2.4 – Residential Energy Analytics Dashboard</h1>
+            <p class="text-xs text-t-secondary mt-0.5">Simulated multi-appliance electrical telemetry, NILM signature disaggregation, demand forecast &amp; tariff cost estimation</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="toggleAllAppliances()" class="px-3 py-1.5 rounded-xl text-xs font-semibold theme-subcard text-t-blue hover:opacity-85">Toggle All Loads</button>
+            <button onclick="triggerFaultSpike()" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-white hover:opacity-90 flex items-center gap-1.5" style="background-color: var(--accent-rose);">
+              <i data-lucide="zap-off" class="w-3.5 h-3.5"></i>
+              <span>Trigger Fault Spike</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 6 CORE ELECTRICAL & COST KPI CARDS (Derived strictly from simulation state) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+          <!-- RMS Voltage -->
+          <div class="theme-card rounded-2xl p-4">
+            <div class="flex items-center justify-between text-xs text-t-secondary mb-1.5">
+              <span>RMS Voltage</span>
+              <i data-lucide="activity" class="w-4 h-4 text-t-blue"></i>
+            </div>
+            <div class="text-2xl font-mono font-extrabold text-t-primary tabular-nums">
+              <span id="kpiVoltage">230.0</span> <span class="text-xs font-normal text-t-secondary">V</span>
+            </div>
+            <p class="text-[11px] text-t-muted mt-1">Simulated single-phase AC</p>
+          </div>
+
+          <!-- Total Current -->
+          <div class="theme-card rounded-2xl p-4">
+            <div class="flex items-center justify-between text-xs text-t-secondary mb-1.5">
+              <span>Total Current</span>
+              <i data-lucide="gauge" class="w-4 h-4 text-t-cyan"></i>
+            </div>
+            <div class="text-2xl font-mono font-extrabold text-t-cyan tabular-nums">
+              <span id="kpiCurrent">9.00</span> <span class="text-xs font-normal text-t-secondary">A</span>
+            </div>
+            <p class="text-[11px] text-t-muted mt-1">Derived: I = P_total / V</p>
+          </div>
+
+          <!-- Total Active Power -->
+          <div class="theme-card rounded-2xl p-4">
+            <div class="flex items-center justify-between text-xs text-t-secondary mb-1.5">
+              <span>Active Power</span>
+              <i data-lucide="zap" class="w-4 h-4 text-t-blue"></i>
+            </div>
+            <div class="text-2xl font-mono font-extrabold text-t-blue tabular-nums">
+              <span id="kpiPowerKw">2.07</span> <span class="text-xs font-normal text-t-secondary">kW</span>
+            </div>
+            <p class="text-[11px] text-t-muted mt-1"><span id="kpiPowerWatts" class="font-mono">2,070</span> W aggregate load</p>
+          </div>
+
+          <!-- Cumulative Daily Energy -->
+          <div class="theme-card rounded-2xl p-4">
+            <div class="flex items-center justify-between text-xs text-t-secondary mb-1.5">
+              <span>Simulated Energy</span>
+              <i data-lucide="battery-charging" class="w-4 h-4 text-t-emerald"></i>
+            </div>
+            <div class="text-2xl font-mono font-extrabold text-t-emerald tabular-nums">
+              <span id="kpiEnergyKwh">0.000</span> <span class="text-xs font-normal text-t-secondary">kWh</span>
+            </div>
+            <p class="text-[11px] text-t-muted mt-1">ΔE = (P × Δt) / 3,600,000</p>
+          </div>
+
+          <!-- Estimated Cost -->
+          <div class="theme-card rounded-2xl p-4">
+            <div class="flex items-center justify-between text-xs text-t-secondary mb-1.5">
+              <span>Estimated Cost</span>
+              <i data-lucide="indian-rupee" class="w-4 h-4 text-t-amber"></i>
+            </div>
+            <div class="text-2xl font-mono font-extrabold text-t-amber tabular-nums">
+              ₹<span id="kpiCostInr">0.00</span>
+            </div>
+            <p class="text-[11px] text-t-muted mt-1">Tariff: ₹<span id="kpiTariffDisplay" class="font-mono">8</span>/kWh</p>
+          </div>
+
+          <!-- Active Appliances -->
+          <div class="theme-card rounded-2xl p-4">
+            <div class="flex items-center justify-between text-xs text-t-secondary mb-1.5">
+              <span>Active Appliances</span>
+              <i data-lucide="power" class="w-4 h-4 text-t-emerald"></i>
+            </div>
+            <div class="text-2xl font-mono font-extrabold text-t-primary tabular-nums">
+              <span id="kpiActiveCount">4</span> <span class="text-xs font-normal text-t-secondary">/ 7</span>
+            </div>
+            <p class="text-[11px] text-t-muted mt-1">P_total = Σ (P_i × S_i)</p>
+          </div>
+        </div>
+
+        <!-- CHARTS ROW: Real-Time Aggregate Power Line Chart + Active Appliance Bar Chart -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="theme-card rounded-2xl p-5 lg:col-span-7 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-base font-bold text-t-primary">Live Household Power Consumption (W)</h2>
+                <p class="text-xs text-t-secondary">Rolling time-series of aggregate simulated power P_total(t)</p>
+              </div>
+              <span class="text-[11px] font-mono px-2.5 py-1 rounded-lg theme-subcard text-t-blue">Simulated Telemetry</span>
+            </div>
+            <div class="relative h-72 w-full">
+              <canvas id="livePowerLineChart"></canvas>
+            </div>
+          </div>
+
+          <div class="theme-card rounded-2xl p-5 lg:col-span-5 flex flex-col">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h2 class="text-base font-bold text-t-primary">Active Appliance Load Profile (W)</h2>
+                <p class="text-xs text-t-secondary">Instantaneous power contribution per appliance (Sec. VI-D)</p>
+              </div>
+              <button onclick="navigateTo('nilm')" class="text-xs font-semibold text-t-blue hover:underline">NILM View →</button>
+            </div>
+            <div class="relative h-72 w-full">
+              <canvas id="overviewApplianceBarChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- QUICK INTERACTIVE 7-APPLIANCE CONTROL STRIP -->
+        <div class="theme-card rounded-2xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-t-primary">Quick Appliance State &amp; Load Controls (7 Monitored Loads)</h2>
+              <p class="text-xs text-t-secondary">Toggle any appliance ON/OFF or adjust rated power within Table III signature ranges to observe immediate updates</p>
+            </div>
+            <button onclick="navigateTo('simulation')" class="px-3 py-1.5 rounded-xl text-xs font-semibold theme-subcard text-t-blue">Detailed Simulation Matrix →</button>
+          </div>
+          <div id="overviewQuickAppliances" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SECTION 2: LIVE LOAD SIMULATION & 7-APPLIANCE CONTROL PANEL
+           ===================================================================== -->
+      <section id="page-simulation" class="page-section hidden space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl lg:text-2xl font-bold text-t-primary">Live Simulated Electricity Input &amp; Appliance Matrix</h1>
+            <p class="text-xs text-t-secondary mt-0.5">Interactive control of all seven residential loads defined in Table I &amp; Table III (Software-simulated states)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="setAllAppliances(true)" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-950" style="background-color: var(--accent-emerald);">All ON</button>
+            <button onclick="setAllAppliances(false)" class="px-3 py-1.5 rounded-xl text-xs font-semibold theme-subcard text-t-rose">All OFF</button>
+            <button onclick="resetDefaultApplianceRatings()" class="px-3 py-1.5 rounded-xl text-xs font-semibold theme-subcard text-t-secondary hover:text-t-primary">Default Wattages</button>
+          </div>
+        </div>
+
+        <!-- 7 Appliance Cards Grid -->
+        <div id="fullApplianceCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SECTION 3: NILM – APPLIANCE-LEVEL DISAGGREGATION (SECTIONS VII-A, VIII)
+           ===================================================================== -->
+      <section id="page-nilm" class="page-section hidden space-y-6">
+        <div>
+          <h1 class="text-xl lg:text-2xl font-bold text-t-primary">Non-Intrusive Load Monitoring (NILM) – Appliance Disaggregation</h1>
+          <p class="text-xs text-t-secondary mt-0.5">Conceptual HMM &amp; Viterbi signature-matching demonstration decomposing aggregate household power into individual loads</p>
+        </div>
+
+        <!-- Methodological Transparency Notice (Section VI-D & XI-B) -->
+        <div class="theme-card rounded-2xl p-4 border-l-4" style="border-left-color: var(--accent-blue);">
+          <div class="flex items-start gap-3">
+            <i data-lucide="info" class="w-5 h-5 text-t-blue shrink-0 mt-0.5"></i>
+            <div class="text-xs text-t-secondary leading-relaxed">
+              <strong class="text-t-primary">Conceptual Software Demonstration Notice:</strong> This module illustrates the principle of Non-Intrusive Load Monitoring (NILM), where aggregate electrical power (<code class="font-mono text-t-blue">P_total</code>) is decomposed using Hidden Markov Model (HMM) state representations and Viterbi signature matching. In this prototype, appliance states are simulated via dashboard controls rather than inferred from physical meter waveforms, and no experimental precision, recall, or F1-score is claimed.
+            </div>
+          </div>
+        </div>
+
+        <!-- Aggregate vs Disaggregated Visuals -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="theme-card rounded-2xl p-5 lg:col-span-5 flex flex-col justify-between">
+            <div>
+              <h2 class="text-base font-bold text-t-primary mb-1">Disaggregated Load Share (%)</h2>
+              <p class="text-xs text-t-secondary mb-3">Proportional contribution to current aggregate demand (<span id="nilmAggregateWatts" class="font-mono font-bold text-t-blue">2,070 W</span>)</p>
+              <div class="relative h-64 w-full">
+                <canvas id="nilmShareDoughnutChart"></canvas>
+              </div>
+            </div>
+            <div class="mt-4 p-3 rounded-xl theme-subcard text-xs flex items-center justify-between">
+              <span class="text-t-secondary">Viterbi State Vector [S₁..S₇]:</span>
+              <span id="nilmStateVector" class="font-mono font-bold text-t-emerald">[1, 1, 0, 0, 1, 0, 1]</span>
+            </div>
+          </div>
+
+          <div class="theme-card rounded-2xl p-5 lg:col-span-7 space-y-4">
+            <h2 class="text-base font-bold text-t-primary">Real-Time Signature Matching Breakdown</h2>
+            <div id="nilmBreakdownList" class="space-y-3">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </div>
+
+        <!-- TABLE III: Characteristic Electrical Signatures of the Seven Monitored Residential Appliances -->
+        <div class="theme-card rounded-2xl overflow-hidden">
+          <div class="p-5" style="border-bottom: 1px solid var(--border-subtle);">
+            <h2 class="text-base font-bold text-t-primary">Table III – Characteristic Electrical Signatures of the Seven Monitored Residential Appliances</h2>
+            <p class="text-xs text-t-secondary mt-0.5">Reference load taxonomy and operational state behavior modeled in VoltEdge NILM v2.4 (Section VIII)</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="theme-subcard font-mono text-[11px] uppercase text-t-secondary">
+                  <th class="py-3 px-4">Appliance</th>
+                  <th class="py-3 px-4">Load Type</th>
+                  <th class="py-3 px-4">Signature Range (W)</th>
+                  <th class="py-3 px-4">Operational State Behavior</th>
+                  <th class="py-3 px-4">Current Sim State</th>
+                </tr>
+              </thead>
+              <tbody id="tableThreeBody" class="divide-y divide-slate-800/30">
+                <!-- Populated dynamically -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SECTION 4: 24-HOUR ENERGY DEMAND FORECASTING (SECTIONS VII-C, X-A)
+           ===================================================================== -->
+      <section id="page-forecast" class="page-section hidden space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <div>
+            <h1 class="text-xl lg:text-2xl font-bold text-t-primary">24-Hour Household Energy Demand Forecasting</h1>
+            <p class="text-xs text-t-secondary mt-0.5">Illustrative 24-hour demand profile scaled dynamically with your active appliance baseline</p>
+          </div>
+          <span class="px-3 py-1.5 rounded-xl theme-subcard text-xs font-mono text-t-blue">Illustrative Forecast Profile (Sec. X-A)</span>
+        </div>
+
+        <!-- Forecast KPIs -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="theme-card rounded-2xl p-4">
+            <span class="text-xs text-t-secondary">Projected 24-Hr Consumption</span>
+            <div class="text-2xl font-mono font-extrabold text-t-blue mt-1 tabular-nums"><span id="forecastDailyKwh">18.40</span> kWh</div>
+            <p class="text-[11px] text-t-muted mt-1">Integrated area under 24-hr curve</p>
+          </div>
+          <div class="theme-card rounded-2xl p-4">
+            <span class="text-xs text-t-secondary">Expected Peak Demand</span>
+            <div class="text-2xl font-mono font-extrabold text-t-amber mt-1 tabular-nums"><span id="forecastPeakKw">2.45</span> kW</div>
+            <p class="text-[11px] text-t-muted mt-1">Peak Window: 19:00 – 22:00 hrs</p>
+          </div>
+          <div class="theme-card rounded-2xl p-4">
+            <span class="text-xs text-t-secondary">Candidate ML Models (Table II)</span>
+            <div class="text-sm font-mono font-bold text-t-emerald mt-2">ARIMA / SARIMA &amp; Gradient Boosting</div>
+            <p class="text-[11px] text-t-muted mt-1">Conceptual time-series methodologies</p>
+          </div>
+        </div>
+
+        <!-- 24-Hour Forecast Chart -->
+        <div class="theme-card rounded-2xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base font-bold text-t-primary">24-Hour Predicted vs. Typical Residential Baseline Demand (kW)</h2>
+              <p class="text-xs text-t-secondary">Hourly load curve across morning geyser/kitchen surge and evening AC/lighting peak</p>
+            </div>
+          </div>
+          <div class="relative h-80 w-full">
+            <canvas id="demandForecastChart"></canvas>
+          </div>
+          <p class="text-[11px] text-t-muted mt-3">
+            Disclaimer (Section X-A): This 24-hour forecast visualisation illustrates how projected demand is presented in a residential dashboard. It is generated from illustrative household curves rather than a trained or experimentally validated LSTM/ARIMA regression model.
+          </p>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SECTION 5: ANOMALY MONITORING & ALERT LOG (SECTIONS VI-E, VII-B, IX)
+           ===================================================================== -->
+      <section id="page-anomaly" class="page-section hidden space-y-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl lg:text-2xl font-bold text-t-primary">Anomaly Monitoring &amp; Simulated Alert Log</h1>
+            <p class="text-xs text-t-secondary mt-0.5">Rule-based threshold monitoring and simulated fault event injection (Section VI-E &amp; Section IX)</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="triggerFaultSpike()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-white flex items-center gap-1.5 shadow" style="background-color: var(--accent-rose);">
+              <i data-lucide="alert-octagon" class="w-4 h-4"></i>
+              <span>Trigger Fault Spike</span>
+            </button>
+            <button onclick="resetFaultState()" class="px-3.5 py-2 rounded-xl text-xs font-semibold theme-subcard text-t-emerald">
+              Reset Fault Alert
+            </button>
+          </div>
+        </div>
+
+        <!-- Anomaly Scope Disclaimer (Section IX) -->
+        <div class="theme-card rounded-2xl p-4 border-l-4" style="border-left-color: var(--accent-amber);">
+          <p class="text-xs text-t-secondary leading-relaxed">
+            <strong class="text-t-primary">Demonstration Scope (Section IX):</strong> Alerts shown here are generated by client-side simulation rules to demonstrate dashboard presentation and logging (referencing statistical concepts such as Rolling Z-Score in Table II). This prototype does not perform live electrical fault detection, circuit breaker actuation, or hardware overload protection.
+          </p>
+        </div>
+
+        <!-- Anomaly Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="theme-card rounded-2xl p-4">
+            <span class="text-xs text-t-secondary">Monitoring Status</span>
+            <div id="anomalyStatusCardVal" class="text-xl font-mono font-extrabold text-t-emerald mt-1">NORMAL</div>
+            <p class="text-[11px] text-t-muted mt-1">Switches to WARNING on spike/overload</p>
+          </div>
+          <div class="theme-card rounded-2xl p-4">
+            <span class="text-xs text-t-secondary">High-Load Rule Threshold</span>
+            <div class="text-xl font-mono font-extrabold text-t-blue mt-1">3,200 W (3.20 kW)</div>
+            <p class="text-[11px] text-t-muted mt-1">Triggers simultaneous heavy-load alert</p>
+          </div>
+          <div class="theme-card rounded-2xl p-4">
+            <span class="text-xs text-t-secondary">Logged Anomaly Events</span>
+            <div id="anomalyTotalEvents" class="text-xl font-mono font-extrabold text-t-primary mt-1">0</div>
+            <p class="text-[11px] text-t-muted mt-1">Session alert history count</p>
+          </div>
+        </div>
+
+        <!-- Anomaly Event Log Table -->
+        <div class="theme-card rounded-2xl overflow-hidden">
+          <div class="p-4 flex items-center justify-between" style="border-bottom: 1px solid var(--border-subtle);">
+            <h2 class="text-sm font-bold text-t-primary">Simulated Anomaly Event Log</h2>
+            <button onclick="clearAnomalyLog()" class="text-xs text-t-secondary hover:text-t-primary">Clear Log</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="theme-subcard font-mono text-[11px] uppercase text-t-secondary">
+                  <th class="py-3 px-4">Sim Timestamp</th>
+                  <th class="py-3 px-4">Alert Description (Sec. VI-E)</th>
+                  <th class="py-3 px-4">Detected Power</th>
+                  <th class="py-3 px-4">Severity</th>
+                  <th class="py-3 px-4">Status</th>
+                </tr>
+              </thead>
+              <tbody id="anomalyLogBody" class="divide-y divide-slate-800/30">
+                <tr>
+                  <td colspan="5" class="py-6 px-4 text-center text-t-muted">No anomaly events triggered yet. Click "Trigger Fault Spike" or exceed 3,200 W simultaneous load to test.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SECTION 6: ELECTRICITY COST ESTIMATION & RECOMMENDATIONS (SEC. VI-G, X)
+           ===================================================================== -->
+      <section id="page-cost" class="page-section hidden space-y-6">
+        <div>
+          <h1 class="text-xl lg:text-2xl font-bold text-t-primary">Tariff-Based Electricity Cost Estimator &amp; Energy-Saving Recommendations</h1>
+          <p class="text-xs text-t-secondary mt-0.5">Dynamic cost projections using Table I tariffs (Standard ₹8/kWh, Peak ₹14/kWh) and Section VI-G equations</p>
+        </div>
+
+        <!-- Interactive Tariff Switcher & Equations -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="theme-card rounded-2xl p-5 lg:col-span-5 space-y-4">
+            <h2 class="text-base font-bold text-t-primary">1. Select Electricity Tariff (Table I)</h2>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="setTariff(8)" id="btnTariffStandard" class="p-3 rounded-xl text-left border font-semibold text-xs" style="background: var(--bg-pill); border-color: var(--border-strong); color: var(--accent-blue);">
+                <span class="block font-mono text-sm font-extrabold">₹8.00 / kWh</span>
+                <span class="text-[11px] opacity-85">Standard Tariff (Default)</span>
+              </button>
+              <button onclick="setTariff(14)" id="btnTariffPeak" class="p-3 rounded-xl text-left theme-subcard text-xs">
+                <span class="block font-mono text-sm font-extrabold text-t-amber">₹14.00 / kWh</span>
+                <span class="text-[11px] text-t-secondary">Peak Tariff (Table I)</span>
+              </button>
+            </div>
+
+            <div>
+              <label class="block text-xs text-t-secondary mb-1">Custom Tariff Rate (₹ / kWh)</label>
+              <input id="customTariffInput" type="number" min="1" max="50" step="0.5" value="8" oninput="setTariff(this.value)" class="w-full rounded-xl px-3 py-2 text-sm font-mono font-bold theme-input" />
+            </div>
+
+            <div class="p-3.5 rounded-xl theme-subcard text-xs space-y-1">
+              <div class="font-semibold text-t-primary">Paper Benchmark Example (Section X-B &amp; XI-D):</div>
+              <p class="font-mono text-t-blue">14.65 kWh × ₹8/kWh = ₹117.20</p>
+              <p class="text-[11px] text-t-muted">Indicative tariff multiplication demonstrated in the research paper.</p>
+            </div>
+          </div>
+
+          <!-- Monthly Projection & 22% Savings Cards (Section VI-G) -->
+          <div class="theme-card rounded-2xl p-5 lg:col-span-7 flex flex-col justify-between space-y-4">
+            <div>
+              <h2 class="text-base font-bold text-t-primary">2. Projected Consumption, Monthly Bill &amp; Potential Savings (Sec. VI-G)</h2>
+              <p class="text-xs text-t-secondary">Calculated from your active household load profile extrapolated over 24 hrs/day × 30 days</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="theme-subcard rounded-xl p-4">
+                <span class="text-[11px] font-mono text-t-muted block">Projected Daily Energy (E_daily)</span>
+                <span class="text-xl font-mono font-extrabold text-t-primary tabular-nums"><span id="costProjDailyKwh">49.68</span> kWh/day</span>
+                <span class="text-[11px] text-t-secondary block mt-1">At current active power (<span id="costCurrentKw">2.07</span> kW)</span>
+              </div>
+
+              <div class="theme-subcard rounded-xl p-4">
+                <span class="text-[11px] font-mono text-t-muted block">E_monthly = E_daily × 30</span>
+                <span class="text-xl font-mono font-extrabold text-t-blue tabular-nums"><span id="costProjMonthlyKwh">1,490.4</span> kWh/mo</span>
+                <span class="text-[11px] text-t-secondary block mt-1">30-day billing projection</span>
+              </div>
+
+              <div class="theme-subcard rounded-xl p-4">
+                <span class="text-[11px] font-mono text-t-muted block">C_monthly = E_monthly × T</span>
+                <span class="text-xl font-mono font-extrabold text-t-amber tabular-nums">₹<span id="costProjMonthlyInr">11,923</span> / mo</span>
+                <span class="text-[11px] text-t-secondary block mt-1">At ₹<span id="costActiveTariffLabel">8</span>/kWh tariff</span>
+              </div>
+
+              <div class="theme-subcard rounded-xl p-4">
+                <span class="text-[11px] font-mono text-t-muted block">S_potential = C_monthly × 0.22</span>
+                <span class="text-xl font-mono font-extrabold text-t-emerald tabular-nums">₹<span id="costPotentialSavingsInr">2,623</span> / mo</span>
+                <span class="text-[11px] text-t-secondary block mt-1">Illustrative 22% reduction (Sec. VI-G)</span>
+              </div>
+            </div>
+
+            <p class="text-[11px] text-t-muted">
+              Note: Cost projections and the 22% potential savings indicator are illustrative software calculations based on simulated loads and do not represent verified utility bills.
+            </p>
+          </div>
+        </div>
+
+        <!-- Dynamic Energy-Saving Recommendations (Section X-C) -->
+        <div class="theme-card rounded-2xl p-5">
+          <h2 class="text-base font-bold text-t-primary mb-1">3. Context-Aware Energy-Saving Recommendations</h2>
+          <p class="text-xs text-t-secondary mb-4">Generated dynamically based on your currently active simulated appliances (Illustrative guidance, Sec. X-C)</p>
+          <div id="recommendationsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SECTION 7: SYSTEM ARCHITECTURE & RESEARCH PAPER INFO (SEC. IV, V, XIII)
+           ===================================================================== -->
+      <section id="page-architecture" class="page-section hidden space-y-6">
+        <div>
+          <h1 class="text-xl lg:text-2xl font-bold text-t-primary">Proposed 4-Layer Software Architecture &amp; Research Paper Specifications</h1>
+          <p class="text-xs text-t-secondary mt-0.5">Reference documentation from "Smart Energy Consumption Monitoring System Using Machine Learning" (IILM University, Greater Noida)</p>
+        </div>
+
+        <!-- 4-Layer Architecture Diagram (Section IV) -->
+        <div class="theme-card rounded-2xl p-6">
+          <h2 class="text-base font-bold text-t-primary mb-4">Section IV – Four-Layer Client-Side Software Architecture</h2>
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="theme-subcard rounded-xl p-4 border-t-4" style="border-top-color: var(--accent-blue);">
+              <span class="text-[10px] font-mono font-bold text-t-blue uppercase">Layer 1</span>
+              <h3 class="text-sm font-bold text-t-primary mt-1">Simulated Data Generation Layer</h3>
+              <p class="text-xs text-t-secondary mt-1.5 leading-relaxed">Generates simulated voltage (230 V), current, active power, and energy for 7 household appliances without physical hardware.</p>
+            </div>
+            <div class="theme-subcard rounded-xl p-4 border-t-4" style="border-top-color: var(--accent-cyan);">
+              <span class="text-[10px] font-mono font-bold text-t-cyan uppercase">Layer 2</span>
+              <h3 class="text-sm font-bold text-t-primary mt-1">Data Processing &amp; Preprocessing</h3>
+              <p class="text-xs text-t-secondary mt-1.5 leading-relaxed">Computes P_total = Σ(P_i·S_i), I = P/V, periodic energy ΔE = (P·Δt)/3,600,000, and rolling time-series histories.</p>
+            </div>
+            <div class="theme-subcard rounded-xl p-4 border-t-4" style="border-top-color: var(--accent-emerald);">
+              <span class="text-[10px] font-mono font-bold text-t-emerald uppercase">Layer 3</span>
+              <h3 class="text-sm font-bold text-t-primary mt-1">Analysis &amp; Intelligence Layer</h3>
+              <p class="text-xs text-t-secondary mt-1.5 leading-relaxed">Presents conceptual HMM/Viterbi NILM signature matching, illustrative 24-hr demand forecasting, and rule-based anomaly alerts.</p>
+            </div>
+            <div class="theme-subcard rounded-xl p-4 border-t-4" style="border-top-color: var(--accent-amber);">
+              <span class="text-[10px] font-mono font-bold text-t-amber uppercase">Layer 4</span>
+              <h3 class="text-sm font-bold text-t-primary mt-1">Application &amp; Visualisation Layer</h3>
+              <p class="text-xs text-t-secondary mt-1.5 leading-relaxed">Interactive web dashboard built with HTML5, Tailwind CSS, JavaScript, Chart.js, and Lucide icons with Dark/Light theme support.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Table I & Current System Limitations (Section XIII) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="theme-card rounded-2xl overflow-hidden lg:col-span-6">
+            <div class="p-4" style="border-bottom: 1px solid var(--border-subtle);">
+              <h2 class="text-sm font-bold text-t-primary">Table I – Software and Operational Specifications</h2>
+            </div>
+            <table class="w-full text-left border-collapse text-xs">
+              <tbody class="divide-y divide-slate-800/30">
+                <tr><td class="py-2.5 px-4 text-t-secondary">Platform Name</td><td class="py-2.5 px-4 font-mono font-semibold text-t-primary">VoltEdge NILM v2.4</td></tr>
+                <tr><td class="py-2.5 px-4 text-t-secondary">Data Source</td><td class="py-2.5 px-4 font-semibold text-t-blue">Simulated household energy data (No sensors)</td></tr>
+                <tr><td class="py-2.5 px-4 text-t-secondary">Monitored Appliances</td><td class="py-2.5 px-4 font-mono text-t-primary">7 Residential Loads (Table III)</td></tr>
+                <tr><td class="py-2.5 px-4 text-t-secondary">Disaggregation Concept</td><td class="py-2.5 px-4 text-t-primary">HMM and Viterbi algorithm (Conceptual)</td></tr>
+                <tr><td class="py-2.5 px-4 text-t-secondary">Forecast Representation</td><td class="py-2.5 px-4 text-t-primary">Illustrative 24-hour consumption forecast</td></tr>
+                <tr><td class="py-2.5 px-4 text-t-secondary">Tariff Rates</td><td class="py-2.5 px-4 font-mono text-t-primary">Standard: ₹8/kWh | Peak: ₹14/kWh</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="theme-card rounded-2xl p-5 lg:col-span-6 space-y-3">
+            <h2 class="text-sm font-bold text-t-primary">Section XIII – Current System Limitations &amp; Scope Boundaries</h2>
+            <ul class="space-y-2 text-xs text-t-secondary list-disc pl-4 leading-relaxed">
+              <li><strong class="text-t-primary">Simulated Data Only:</strong> Uses client-side simulated energy values rather than live telemetry from a physical household.</li>
+              <li><strong class="text-t-primary">No Hardware Prototype:</strong> No physical current/voltage sensors, smart meters, ESP32 microcontrollers, or relays are part of this deployment.</li>
+              <li><strong class="text-t-primary">Unvalidated ML / NILM Models:</strong> HMM/Viterbi disaggregation, 24-hour forecasting, and anomaly logs are software demonstrations without experimental accuracy/F1-score claims.</li>
+              <li><strong class="text-t-primary">No Physical Load Actuation:</strong> Dashboard toggles control simulated states only and do not switch physical mains circuits.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- =========================================================================
+       CENTRAL JAVASCRIPT SIMULATION ENGINE & CHART CONTROLLERS
+       ========================================================================= -->
+  <script>
+    // =========================================================================
+    // 1. CENTRAL APPLICATION & SIMULATION STATE (Single Source of Truth)
+    // =========================================================================
+    const SIM_STATE = {
+      theme: 'dark',
+      running: true,
+      speedMultiplier: 60, // 1 real second = 60 simulated seconds (1 min)
+      simElapsedSeconds: 0,
+      voltage: 230.0,
+      tariff: 8.0, // Default Standard Tariff ₹8/kWh (Table I)
+      faultActive: false,
+      faultSpikeWatts: 0,
+      anomalyLogs: [],
+      powerHistoryLabels: ['00:00', '00:01', '00:02', '00:03', '00:04'],
+      powerHistoryValues: [2070, 2070, 2070, 2070, 2070],
+      // Seven Household Appliances strictly matching Table I, Section VI-B & Table III
+      appliances: [
+        {
+          id: 'refrigerator',
+          name: 'Refrigerator',
+          loadType: 'Inductive (Compressor)',
+          minW: 100,
+          maxW: 250,
+          defaultW: 150,
+          watts: 150,
+          isOn: true,
+          energyKwh: 0,
+          behavior: 'Periodic duty-cycle (thermostat ON/OFF cycles)',
+          color: '#38bdf8'
+        },
+        {
+          id: 'ac',
+          name: 'Air Conditioner',
+          loadType: 'Inductive / Inverter',
+          minW: 1000,
+          maxW: 1800,
+          defaultW: 1500,
+          watts: 1500,
+          isOn: true,
+          energyKwh: 0,
+          behavior: 'High sustained draw with compressor modulation',
+          color: '#22d3ee'
+        },
+        {
+          id: 'washing_machine',
+          name: 'Washing Machine',
+          loadType: 'Electro-mechanical',
+          minW: 300,
+          maxW: 800,
+          defaultW: 500,
+          watts: 500,
+          isOn: false,
+          energyKwh: 0,
+          behavior: 'Multi-phase cyclic bursts (wash, rinse, spin)',
+          color: '#a855f7'
+        },
+        {
+          id: 'geyser',
+          name: 'Geyser',
+          loadType: 'Purely Resistive',
+          minW: 1500,
+          maxW: 2200,
+          defaultW: 2000,
+          watts: 2000,
+          isOn: false,
+          energyKwh: 0,
+          behavior: 'High-amplitude step (PF ≈ 1.0) with thermal cutoff',
+          color: '#f43f5e'
+        },
+        {
+          id: 'lighting',
+          name: 'Lighting Circuit',
+          loadType: 'LED / Fluorescent',
+          minW: 40,
+          maxW: 200,
+          defaultW: 100,
+          watts: 100,
+          isOn: true,
+          energyKwh: 0,
+          behavior: 'Low-power step changes concentrated in evenings',
+          color: '#10b981'
+        },
+        {
+          id: 'television',
+          name: 'Television',
+          loadType: 'SMPS Electronic',
+          minW: 60,
+          maxW: 150,
+          defaultW: 120,
+          watts: 120,
+          isOn: false,
+          energyKwh: 0,
+          behavior: 'Continuous low-variance draw during leisure hours',
+          color: '#f59e0b'
+        },
+        {
+          id: 'plug_loads',
+          name: 'Plug Loads',
+          loadType: 'Mixed / Electronic',
+          minW: 20,
+          maxW: 300,
+          defaultW: 300,
+          watts: 300,
+          isOn: true,
+          energyKwh: 0,
+          behavior: 'Stochastic, short-duration usage (chargers, laptops)',
+          color: '#6366f1'
+        }
+      ]
+    };
+
+    const PREDEFINED_FAULTS = [
+      'Geyser heating element fault',
+      'Refrigerator compressor abnormality',
+      'Unidentified load or wiring fault'
+    ];
+
+    let charts = {
+      livePower: null,
+      overviewBar: null,
+      nilmDoughnut: null,
+      forecast: null
+    };
+
+    // =========================================================================
+    // 2. INITIALIZATION & THEME SWITCHER (DARK / LIGHT)
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+      const savedTheme = localStorage.getItem('voltedge_nilm_theme') || 'dark';
+      initCharts();
+      setTheme(savedTheme, false);
+      renderAllUI();
+      setInterval(simulationTick, 1000);
+    });
+
+    function setTheme(theme, notify = true) {
+      SIM_STATE.theme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('voltedge_nilm_theme', theme);
+
+      document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+        const active = btn.getAttribute('data-theme-btn') === theme;
+        if (active) {
+          btn.style.backgroundColor = 'var(--accent-blue)';
+          btn.style.color = theme === 'light' ? '#ffffff' : '#020617';
+        } else {
+          btn.style.backgroundColor = 'transparent';
+          btn.style.color = 'var(--text-secondary)';
+        }
+      });
+
+      const labelEl = document.getElementById('headerThemeLabel');
+      if (labelEl) labelEl.textContent = theme === 'dark' ? 'Light' : 'Dark';
+
+      updateChartsTheme();
+      if (notify) showToast(`Switched to ${theme === 'dark' ? 'Dark' : 'Light'} display theme.`);
+    }
+
+    function toggleTheme() {
+      setTheme(SIM_STATE.theme === 'dark' ? 'light' : 'dark', true);
+    }
+
+    function getThemeTokens() {
+      const s = getComputedStyle(document.documentElement);
+      return {
+        grid: s.getPropertyValue('--chart-grid').trim(),
+        tick: s.getPropertyValue('--chart-tick').trim(),
+        legend: s.getPropertyValue('--chart-legend').trim(),
+        tooltipBg: s.getPropertyValue('--tooltip-bg').trim(),
+        tooltipText: s.getPropertyValue('--tooltip-text').trim(),
+        blue: s.getPropertyValue('--accent-blue').trim(),
+        emerald: s.getPropertyValue('--accent-emerald').trim(),
+        amber: s.getPropertyValue('--accent-amber').trim(),
+        rose: s.getPropertyValue('--accent-rose').trim()
+      };
+    }
+
+    // =========================================================================
+    // 3. REAL-TIME SIMULATION ENGINE & PAPER EQUATIONS
+    // =========================================================================
+    function getTotalActiveWatts() {
+      // P_total = sum(P_i * S_i)
+      const applianceSum = SIM_STATE.appliances.reduce((acc, a) => acc + (a.isOn ? a.watts : 0), 0);
+      return applianceSum + (SIM_STATE.faultActive ? SIM_STATE.faultSpikeWatts : 0);
+    }
+
+    function simulationTick() {
+      if (!SIM_STATE.running) return;
+
+      const dtSeconds = SIM_STATE.speedMultiplier;
+      SIM_STATE.simElapsedSeconds += dtSeconds;
+
+      // Accumulate energy per active appliance: ΔE = (P * Δt) / 3,600,000
+      SIM_STATE.appliances.forEach(app => {
+        if (app.isOn) {
+          app.energyKwh += (app.watts * dtSeconds) / 3600000;
+        }
+      });
+
+      const totalW = getTotalActiveWatts();
+      const timeLabel = formatSimTime(SIM_STATE.simElapsedSeconds);
+
+      SIM_STATE.powerHistoryLabels.push(timeLabel);
+      SIM_STATE.powerHistoryValues.push(totalW);
+      if (SIM_STATE.powerHistoryLabels.length > 24) {
+        SIM_STATE.powerHistoryLabels.shift();
+        SIM_STATE.powerHistoryValues.shift();
+      }
+
+      renderAllUI();
+    }
+
+    function toggleSimulationRun() {
+      SIM_STATE.running = !SIM_STATE.running;
+      const btn = document.getElementById('btnSimToggle');
+      const label = document.getElementById('labelSimToggle');
+      btn.style.backgroundColor = SIM_STATE.running ? 'var(--accent-emerald)' : 'var(--accent-amber)';
+      label.textContent = SIM_STATE.running ? 'Pause' : 'Start';
+      showToast(SIM_STATE.running ? 'Simulation clock resumed.' : 'Simulation clock paused.');
+    }
+
+    function resetSimulation() {
+      SIM_STATE.simElapsedSeconds = 0;
+      SIM_STATE.faultActive = false;
+      SIM_STATE.faultSpikeWatts = 0;
+      SIM_STATE.appliances.forEach(a => (a.energyKwh = 0));
+      const baseW = getTotalActiveWatts();
+      SIM_STATE.powerHistoryLabels = ['00:00:00'];
+      SIM_STATE.powerHistoryValues = [baseW];
+      renderAllUI();
+      showToast('Simulated energy counters and clock reset to zero.');
+    }
+
+    function changeSimSpeed(val) {
+      SIM_STATE.speedMultiplier = Number(val) || 60;
+      showToast(`Simulation clock speed set to 1s = ${SIM_STATE.speedMultiplier / 60} simulated min.`);
+    }
+
+    // =========================================================================
+    // 4. APPLIANCE INTERACTION CONTROLS
+    // =========================================================================
+    function toggleAppliance(id) {
+      const app = SIM_STATE.appliances.find(a => a.id === id);
+      if (!app) return;
+      app.isOn = !app.isOn;
+      checkAutomaticHighLoadRule();
+      recordImmediatePoint();
+      renderAllUI();
+    }
+
+    function updateApplianceWatts(id, newWatts) {
+      const app = SIM_STATE.appliances.find(a => a.id === id);
+      if (!app) return;
+      app.watts = Math.max(app.minW, Math.min(app.maxW, Number(newWatts)));
+      checkAutomaticHighLoadRule();
+      recordImmediatePoint();
+      renderAllUI();
+    }
+
+    function setAllAppliances(state) {
+      SIM_STATE.appliances.forEach(a => (a.isOn = state));
+      checkAutomaticHighLoadRule();
+      recordImmediatePoint();
+      renderAllUI();
+      showToast(state ? 'All 7 simulated appliances switched ON.' : 'All 7 simulated appliances switched OFF.');
+    }
+
+    function toggleAllAppliances() {
+      const anyOn = SIM_STATE.appliances.some(a => a.isOn);
+      setAllAppliances(!anyOn);
+    }
+
+    function resetDefaultApplianceRatings() {
+      SIM_STATE.appliances.forEach(a => (a.watts = a.defaultW));
+      recordImmediatePoint();
+      renderAllUI();
+      showToast('Restored default rated wattages from Table I.');
+    }
+
+    function recordImmediatePoint() {
+      const totalW = getTotalActiveWatts();
+      SIM_STATE.powerHistoryLabels.push(formatSimTime(SIM_STATE.simElapsedSeconds));
+      SIM_STATE.powerHistoryValues.push(totalW);
+      if (SIM_STATE.powerHistoryLabels.length > 24) {
+        SIM_STATE.powerHistoryLabels.shift();
+        SIM_STATE.powerHistoryValues.shift();
+      }
+    }
+
+    // =========================================================================
+    // 5. ANOMALY MONITORING & FAULT SPIKE SIMULATION (SECTION VI-E)
+    // =========================================================================
+    function triggerFaultSpike() {
+      const randomAlert = PREDEFINED_FAULTS[Math.floor(Math.random() * PREDEFINED_FAULTS.length)];
+      SIM_STATE.faultActive = true;
+      SIM_STATE.faultSpikeWatts = 1650; // Sudden simulated power surge
+      const totalW = getTotalActiveWatts();
+
+      SIM_STATE.anomalyLogs.unshift({
+        timestamp: formatSimTime(SIM_STATE.simElapsedSeconds),
+        type: randomAlert,
+        powerW: totalW,
+        severity: 'HIGH',
+        status: 'WARNING'
+      });
+
+      recordImmediatePoint();
+      renderAllUI();
+      showToast(`WARNING: ${randomAlert} (+1,650 W simulated spike)`);
+    }
+
+    function checkAutomaticHighLoadRule() {
+      const totalW = getTotalActiveWatts();
+      if (!SIM_STATE.faultActive && totalW > 3200) {
+        const lastLog = SIM_STATE.anomalyLogs[0];
+        if (!lastLog || lastLog.type !== 'Excessive simultaneous appliance load (> 3,200 W)') {
+          SIM_STATE.anomalyLogs.unshift({
+            timestamp: formatSimTime(SIM_STATE.simElapsedSeconds),
+            type: 'Excessive simultaneous appliance load (> 3,200 W)',
+            powerW: totalW,
+            severity: 'MODERATE',
+            status: 'WARNING'
+          });
+        }
+      }
+    }
+
+    function resetFaultState() {
+      SIM_STATE.faultActive = false;
+      SIM_STATE.faultSpikeWatts = 0;
+      recordImmediatePoint();
+      renderAllUI();
+      showToast('Simulated fault spike cleared; system returned to normal baseline.');
+    }
+
+    function clearAnomalyLog() {
+      SIM_STATE.anomalyLogs = [];
+      resetFaultState();
+    }
+
+    // =========================================================================
+    // 6. TARIFF & COST CONTROLS (SECTION VI-G & TABLE I)
+    // =========================================================================
+    function setTariff(val) {
+      const parsed = parseFloat(val);
+      if (isNaN(parsed) || parsed <= 0) return;
+      SIM_STATE.tariff = parsed;
+      document.getElementById('customTariffInput').value = parsed;
+
+      const btnStd = document.getElementById('btnTariffStandard');
+      const btnPeak = document.getElementById('btnTariffPeak');
+      if (parsed === 8) {
+        btnStd.style.background = 'var(--bg-pill)';
+        btnStd.style.borderColor = 'var(--border-strong)';
+        btnPeak.style.background = 'var(--bg-card-alt)';
+        btnPeak.style.borderColor = 'var(--border-subtle)';
+      } else if (parsed === 14) {
+        btnPeak.style.background = 'var(--bg-pill)';
+        btnPeak.style.borderColor = 'var(--border-strong)';
+        btnStd.style.background = 'var(--bg-card-alt)';
+        btnStd.style.borderColor = 'var(--border-subtle)';
+      }
+      renderAllUI();
+    }
+
+    // =========================================================================
+    // 7. MASTER UI RENDERER
+    // =========================================================================
+    function renderAllUI() {
+      const totalW = getTotalActiveWatts();
+      const totalKw = totalW / 1000;
+      const currentA = totalW / SIM_STATE.voltage; // I = P / V
+      const totalEnergyKwh = SIM_STATE.appliances.reduce((sum, a) => sum + a.energyKwh, 0) +
+        (SIM_STATE.faultActive ? (SIM_STATE.faultSpikeWatts * 60) / 3600000 : 0);
+      const totalCostInr = totalEnergyKwh * SIM_STATE.tariff;
+      const activeCount = SIM_STATE.appliances.filter(a => a.isOn).length;
+      const isWarning = SIM_STATE.faultActive || totalW > 3200;
+
+      // Clocks & Nav Counters
+      const simClockStr = formatSimTime(SIM_STATE.simElapsedSeconds);
+      document.getElementById('sidebarSimClock').textContent = simClockStr;
+      document.getElementById('headerSimTime').textContent = simClockStr;
+      document.getElementById('navActiveBadge').textContent = `${activeCount}/7`;
+      document.getElementById('navAlertCount').textContent = SIM_STATE.anomalyLogs.length;
+
+      // Global Status Badge
+      const badge = document.getElementById('globalStatusBadge');
+      const dot = document.getElementById('globalStatusDot');
+      const statusTxt = document.getElementById('globalStatusText');
+      if (isWarning) {
+        badge.style.background = 'rgba(244, 63, 94, 0.16)';
+        badge.style.borderColor = 'rgba(244, 63, 94, 0.5)';
+        badge.style.color = 'var(--accent-rose)';
+        dot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-ping';
+        statusTxt.textContent = 'STATUS: WARNING';
+      } else {
+        badge.style.background = 'rgba(16, 185, 129, 0.14)';
+        badge.style.borderColor = 'rgba(16, 185, 129, 0.4)';
+        badge.style.color = 'var(--accent-emerald)';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        statusTxt.textContent = 'STATUS: NORMAL';
+      }
+
+      // Overview KPI Cards
+      document.getElementById('kpiVoltage').textContent = SIM_STATE.voltage.toFixed(1);
+      document.getElementById('kpiCurrent').textContent = currentA.toFixed(2);
+      document.getElementById('kpiPowerKw').textContent = totalKw.toFixed(2);
+      document.getElementById('kpiPowerWatts').textContent = totalW.toLocaleString();
+      document.getElementById('kpiEnergyKwh').textContent = totalEnergyKwh.toFixed(3);
+      document.getElementById('kpiCostInr').textContent = totalCostInr.toFixed(2);
+      document.getElementById('kpiTariffDisplay').textContent = SIM_STATE.tariff;
+      document.getElementById('kpiActiveCount').textContent = activeCount;
+
+      // Render Quick Controls & Full Simulation Cards
+      renderOverviewQuickAppliances();
+      renderFullApplianceCards();
+
+      // Render NILM Disaggregation & Table III
+      renderNilmSection(totalW);
+
+      // Render Anomaly Section
+      renderAnomalySection(isWarning);
+
+      // Render Cost & Recommendations (Section VI-G)
+      renderCostAndRecommendations(totalKw);
+
+      // Update Charts
+      updateCharts(totalW, totalKw);
+    }
+
+    function renderOverviewQuickAppliances() {
+      const container = document.getElementById('overviewQuickAppliances');
+      container.innerHTML = SIM_STATE.appliances.map(app => `
+        <div class="theme-subcard rounded-xl p-3 flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-bold text-t-primary truncate">${app.name}</span>
+            <button onclick="toggleAppliance('${app.id}')" class="toggle-track ${app.isOn ? 'on' : ''} shrink-0" aria-label="Toggle ${app.name}">
+              <span class="toggle-thumb"></span>
+            </button>
+          </div>
+          <div class="flex items-center justify-between text-xs font-mono">
+            <span class="${app.isOn ? 'text-t-emerald font-bold' : 'text-t-muted'}">${app.isOn ? app.watts + ' W' : 'OFF (0 W)'}</span>
+            <span class="text-[10px] text-t-secondary">${app.minW}–${app.maxW}W</span>
+          </div>
+          <input type="range" min="${app.minW}" max="${app.maxW}" step="10" value="${app.watts}" oninput="updateApplianceWatts('${app.id}', this.value)" class="w-full" />
+        </div>
+      `).join('');
+    }
+
+    function renderFullApplianceCards() {
+      const container = document.getElementById('fullApplianceCardsGrid');
+      container.innerHTML = SIM_STATE.appliances.map(app => {
+        const indCost = app.energyKwh * SIM_STATE.tariff;
+        return `
+          <div class="theme-card rounded-2xl p-5 flex flex-col justify-between space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${app.color}"></span>
+                  <h3 class="text-base font-bold text-t-primary">${app.name}</h3>
+                </div>
+                <span class="inline-block mt-1 text-[11px] font-mono px-2 py-0.5 rounded theme-subcard text-t-blue">${app.loadType}</span>
+              </div>
+              <button onclick="toggleAppliance('${app.id}')" class="toggle-track ${app.isOn ? 'on' : ''}" aria-label="Toggle ${app.name}">
+                <span class="toggle-thumb"></span>
+              </button>
+            </div>
+
+            <p class="text-xs text-t-secondary">${app.behavior}</p>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs font-mono">
+                <span class="text-t-secondary">Simulated Power Rating:</span>
+                <span class="font-bold ${app.isOn ? 'text-t-emerald' : 'text-t-muted'}">${app.watts} W (${app.isOn ? 'ACTIVE' : 'STANDBY/OFF'})</span>
+              </div>
+              <input type="range" min="${app.minW}" max="${app.maxW}" step="10" value="${app.watts}" oninput="updateApplianceWatts('${app.id}', this.value)" class="w-full" />
+              <div class="flex justify-between text-[10px] font-mono text-t-muted">
+                <span>Min: ${app.minW} W</span>
+                <span>Default: ${app.defaultW} W</span>
+                <span>Max: ${app.maxW} W</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-2" style="border-top: 1px solid var(--border-subtle);">
+              <div class="theme-subcard rounded-xl p-2.5">
+                <span class="text-[10px] font-mono text-t-muted block">Energy Used</span>
+                <span class="text-sm font-mono font-bold text-t-primary tabular-nums">${app.energyKwh.toFixed(4)} kWh</span>
+              </div>
+              <div class="theme-subcard rounded-xl p-2.5">
+                <span class="text-[10px] font-mono text-t-muted block">Est. Cost (@ ₹${SIM_STATE.tariff})</span>
+                <span class="text-sm font-mono font-bold text-t-amber tabular-nums">₹${indCost.toFixed(2)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderNilmSection(totalW) {
+      document.getElementById('nilmAggregateWatts').textContent = `${totalW.toLocaleString()} W`;
+      const stateVec = SIM_STATE.appliances.map(a => (a.isOn ? 1 : 0)).join(', ');
+      document.getElementById('nilmStateVector').textContent = `[${stateVec}]`;
+
+      const listEl = document.getElementById('nilmBreakdownList');
+      listEl.innerHTML = SIM_STATE.appliances.map(app => {
+        const activeW = app.isOn ? app.watts : 0;
+        const pct = totalW > 0 ? (activeW / totalW) * 100 : 0;
+        return `
+          <div class="theme-subcard rounded-xl p-3 space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" style="background-color:${app.color}"></span>
+                <strong class="text-t-primary">${app.name}</strong>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded ${app.isOn ? 'text-t-emerald' : 'text-t-muted'}">${app.isOn ? 'STATE: ON' : 'STATE: OFF'}</span>
+              </div>
+              <span class="font-mono font-bold text-t-primary tabular-nums">${activeW} W (${pct.toFixed(1)}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full overflow-hidden" style="background: var(--bg-app);">
+              <div class="h-full rounded-full transition-all duration-300" style="width: ${pct}%; background-color: ${app.color};"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('tableThreeBody').innerHTML = SIM_STATE.appliances.map((app, i) => `
+        <tr>
+          <td class="py-2.5 px-4 font-semibold text-t-primary">${i + 1}. ${app.name}</td>
+          <td class="py-2.5 px-4 text-t-secondary">${app.loadType}</td>
+          <td class="py-2.5 px-4 font-mono text-t-blue">${app.minW} – ${app.maxW} W</td>
+          <td class="py-2.5 px-4 text-t-secondary">${app.behavior}</td>
+          <td class="py-2.5 px-4 font-mono font-bold ${app.isOn ? 'text-t-emerald' : 'text-t-muted'}">${app.isOn ? 'ON (' + app.watts + 'W)' : 'OFF'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAnomalySection(isWarning) {
+      const statusEl = document.getElementById('anomalyStatusCardVal');
+      statusEl.textContent = isWarning ? 'WARNING' : 'NORMAL';
+      statusEl.style.color = isWarning ? 'var(--accent-rose)' : 'var(--accent-emerald)';
+      document.getElementById('anomalyTotalEvents').textContent = SIM_STATE.anomalyLogs.length;
+
+      const tbody = document.getElementById('anomalyLogBody');
+      if (SIM_STATE.anomalyLogs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 px-4 text-center text-t-muted">No anomaly events triggered yet. Click "Trigger Fault Spike" or exceed 3,200 W simultaneous load to test.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = SIM_STATE.anomalyLogs.map(log => `
+        <tr>
+          <td class="py-2.5 px-4 font-mono text-t-secondary">${log.timestamp}</td>
+          <td class="py-2.5 px-4 font-semibold text-t-primary">${log.type}</td>
+          <td class="py-2.5 px-4 font-mono font-bold text-t-rose">${log.powerW.toLocaleString()} W</td>
+          <td class="py-2.5 px-4 font-mono text-t-amber">${log.severity}</td>
+          <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold bg-rose-500/20 text-rose-400">${log.status}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderCostAndRecommendations(totalKw) {
+      // Section VI-G Equations:
+      // E_monthly = E_daily * 30
+      // C_monthly = E_monthly * T
+      // S_potential = C_monthly * 0.22
+      const projDailyKwh = totalKw * 24;
+      const projMonthlyKwh = projDailyKwh * 30;
+      const projMonthlyInr = projMonthlyKwh * SIM_STATE.tariff;
+      const potentialSavingsInr = projMonthlyInr * 0.22;
+
+      document.getElementById('costCurrentKw').textContent = totalKw.toFixed(2);
+      document.getElementById('costProjDailyKwh').textContent = projDailyKwh.toFixed(2);
+      document.getElementById('costProjMonthlyKwh').textContent = projMonthlyKwh.toFixed(1);
+      document.getElementById('costProjMonthlyInr').textContent = Math.round(projMonthlyInr).toLocaleString();
+      document.getElementById('costActiveTariffLabel').textContent = SIM_STATE.tariff;
+      document.getElementById('costPotentialSavingsInr').textContent = Math.round(potentialSavingsInr).toLocaleString();
+
+      // Dynamic Recommendations based on currently active loads
+      const recs = [];
+      const ac = SIM_STATE.appliances.find(a => a.id === 'ac');
+      const geyser = SIM_STATE.appliances.find(a => a.id === 'geyser');
+      const plugs = SIM_STATE.appliances.find(a => a.id === 'plug_loads');
+      const fridge = SIM_STATE.appliances.find(a => a.id === 'refrigerator');
+
+      if (ac && ac.isOn) {
+        recs.push({
+          title: 'Optimize Air Conditioner Thermostat (24–26°C)',
+          tag: 'HIGH INDUCTIVE LOAD ACTIVE',
+          desc: `AC is drawing ${ac.watts} W. Raising the thermostat setpoint by 1–2°C and scheduling sleep timers reduces compressor duty cycles.`
+        });
+      }
+      if (geyser && geyser.isOn) {
+        recs.push({
+          title: 'Limit Geyser Heating Duration & Avoid Peak Overlap',
+          tag: 'HIGH RESISTIVE LOAD (2000 W)',
+          desc: `Geyser is active at ${geyser.watts} W. Turn off immediately after heating and avoid running concurrently with Air Conditioner.`
+        });
+      }
+      if (plugs && plugs.isOn) {
+        recs.push({
+          title: 'Eliminate Phantom Standby Plug Loads',
+          tag: 'STANDBY LOAD MANAGEMENT',
+          desc: `Miscellaneous plug loads (${plugs.watts} W) include chargers and electronics that continue drawing power when idle.`
+        });
+      }
+      recs.push({
+        title: 'Maintain Refrigerator Coil Ventilation & Door Seals',
+        tag: 'CYCLIC COMPRESSOR EFFICIENCY',
+        desc: `Keep condenser coils dust-free and avoid frequent door openings to keep compressor duty cycles within ${fridge ? fridge.watts : 150} W nominal range.`
+      });
+
+      document.getElementById('recommendationsGrid').innerHTML = recs.map(r => `
+        <div class="theme-subcard rounded-xl p-4 space-y-2">
+          <span class="text-[10px] font-mono font-bold text-t-emerald uppercase">${r.tag}</span>
+          <h3 class="text-sm font-bold text-t-primary">${r.title}</h3>
+          <p class="text-xs text-t-secondary leading-relaxed">${r.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 8. CHART.JS VISUALISATIONS & THEME SYNCHRONIZATION
+    // =========================================================================
+    function initCharts() {
+      const t = getThemeTokens();
+
+      // 1. Live Power Consumption Line Chart
+      charts.livePower = new Chart(document.getElementById('livePowerLineChart'), {
+        type: 'line',
+        data: {
+          labels: SIM_STATE.powerHistoryLabels,
+          datasets: [{
+            label: 'Aggregate Power (W)',
+            data: SIM_STATE.powerHistoryValues,
+            borderColor: t.blue,
+            backgroundColor: 'rgba(56, 189, 248, 0.16)',
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.25,
+            pointRadius: 3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 250 },
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, suggestedMax: 4500, ticks: { callback: v => v + ' W' } }
+          }
+        }
+      });
+
+      // 2. Overview Active Appliance Bar Chart
+      charts.overviewBar = new Chart(document.getElementById('overviewApplianceBarChart'), {
+        type: 'bar',
+        data: {
+          labels: SIM_STATE.appliances.map(a => a.name),
+          datasets: [{
+            label: 'Active Power (W)',
+            data: SIM_STATE.appliances.map(a => (a.isOn ? a.watts : 0)),
+            backgroundColor: SIM_STATE.appliances.map(a => a.color),
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, suggestedMax: 2200, ticks: { callback: v => v + ' W' } }
+          }
+        }
+      });
+
+      // 3. NILM Disaggregated Doughnut Chart
+      charts.nilmDoughnut = new Chart(document.getElementById('nilmShareDoughnutChart'), {
+        type: 'doughnut',
+        data: {
+          labels: SIM_STATE.appliances.map(a => a.name),
+          datasets: [{
+            data: SIM_STATE.appliances.map(a => (a.isOn ? a.watts : 0)),
+            backgroundColor: SIM_STATE.appliances.map(a => a.color),
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 11, padding: 10, font: { size: 11 } } }
+          }
+        }
+      });
+
+      // 4. 24-Hour Demand Forecast Chart
+      const hours = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`);
+      const baselineCurve = [0.45, 0.40, 0.38, 0.38, 0.42, 0.65, 1.35, 1.65, 1.20, 0.85, 0.75, 0.80, 0.95, 1.10, 1.05, 0.95, 1.15, 1.55, 2.05, 2.40, 2.35, 1.95, 1.30, 0.75];
+      charts.forecast = new Chart(document.getElementById('demandForecastChart'), {
+        type: 'line',
+        data: {
+          labels: hours,
+          datasets: [
+            {
+              label: 'Illustrative Predicted Demand (kW)',
+              data: baselineCurve,
+              borderColor: t.blue,
+              backgroundColor: 'rgba(56, 189, 248, 0.16)',
+              borderWidth: 2.5,
+              fill: true,
+              tension: 0.35
+            },
+            {
+              label: 'Reference Residential Profile (kW)',
+              data: baselineCurve.map(v => Number((v * 0.88).toFixed(2))),
+              borderColor: t.emerald,
+              borderDash: [5, 5],
+              borderWidth: 2,
+              pointRadius: 0,
+              tension: 0.35
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, ticks: { callback: v => v + ' kW' } }
+          }
+        }
+      });
+    }
+
+    function updateCharts(totalW, totalKw) {
+      const t = getThemeTokens();
+      if (charts.livePower) {
+        charts.livePower.data.labels = SIM_STATE.powerHistoryLabels;
+        charts.livePower.data.datasets[0].data = SIM_STATE.powerHistoryValues;
+        charts.livePower.data.datasets[0].borderColor = SIM_STATE.faultActive ? t.rose : t.blue;
+        charts.livePower.update();
+      }
+
+      if (charts.overviewBar) {
+        charts.overviewBar.data.datasets[0].data = SIM_STATE.appliances.map(a => (a.isOn ? a.watts : 0));
+        charts.overviewBar.update();
+      }
+
+      if (charts.nilmDoughnut) {
+        charts.nilmDoughnut.data.datasets[0].data = SIM_STATE.appliances.map(a => (a.isOn ? a.watts : 0));
+        charts.nilmDoughnut.update();
+      }
+
+      if (charts.forecast) {
+        const scaleFactor = Math.max(0.4, totalKw / 2.07);
+        const baseShape = [0.45, 0.40, 0.38, 0.38, 0.42, 0.65, 1.35, 1.65, 1.20, 0.85, 0.75, 0.80, 0.95, 1.10, 1.05, 0.95, 1.15, 1.55, 2.05, 2.40, 2.35, 1.95, 1.30, 0.75];
+        const scaled = baseShape.map(v => Number((v * scaleFactor).toFixed(2)));
+        charts.forecast.data.datasets[0].data = scaled;
+        charts.forecast.update();
+
+        const dailySum = scaled.reduce((s, v) => s + v, 0);
+        const peakVal = Math.max(...scaled);
+        document.getElementById('forecastDailyKwh').textContent = dailySum.toFixed(2);
+        document.getElementById('forecastPeakKw').textContent = peakVal.toFixed(2);
+      }
+    }
+
+    function updateChartsTheme() {
+      const t = getThemeTokens();
+      Object.values(charts).forEach(chart => {
+        if (!chart) return;
+        if (chart.options.scales) {
+          Object.values(chart.options.scales).forEach(scale => {
+            if (scale.grid) scale.grid.color = t.grid;
+            if (scale.ticks) scale.ticks.color = t.tick;
+          });
+        }
+        if (chart.options.plugins && chart.options.plugins.legend && chart.options.plugins.legend.labels) {
+          chart.options.plugins.legend.labels.color = t.legend;
+        }
+        if (chart.options.plugins && chart.options.plugins.tooltip) {
+          chart.options.plugins.tooltip.backgroundColor = t.tooltipBg;
+          chart.options.plugins.tooltip.titleColor = t.tooltipText;
+          chart.options.plugins.tooltip.bodyColor = t.tooltipText;
+          chart.options.plugins.tooltip.borderColor = t.blue;
+          chart.options.plugins.tooltip.borderWidth = 1;
+        }
+        chart.update();
+      });
+    }
+
+    // =========================================================================
+    // 9. NAVIGATION, CSV EXPORT & HELPERS
+    // =========================================================================
+    document.querySelectorAll('.nav-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        navigateTo(btn.getAttribute('data-page'));
+        if (window.innerWidth < 1024) toggleMobileSidebar(false);
+      });
+    });
+
+    function navigateTo(pageId) {
+      document.querySelectorAll('.page-section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`page-${pageId}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-page') === pageId);
+      });
+    }
+
+    function toggleMobileSidebar(open) {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full', !open);
+      document.getElementById('sidebarBackdrop').classList.toggle('hidden', !open);
+    }
+
+    function formatSimTime(totalSec) {
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = Math.floor(totalSec % 60);
+      return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function exportReadingsCSV() {
+      const totalW = getTotalActiveWatts();
+      const currentA = totalW / SIM_STATE.voltage;
+      let csv = 'Appliance,Load Type,State,Simulated Power (W),Accumulated Energy (kWh),Estimated Cost (INR)\n';
+      SIM_STATE.appliances.forEach(a => {
+        const cost = a.energyKwh * SIM_STATE.tariff;
+        csv += `"${a.name}","${a.loadType}",${a.isOn ? 'ON' : 'OFF'},${a.isOn ? a.watts : 0},${a.energyKwh.toFixed(4)},${cost.toFixed(2)}\n`;
+      });
+      csv += `\nAggregate Summary,,Simulated RMS Voltage: ${SIM_STATE.voltage} V,Total Power: ${totalW} W,Current: ${currentA.toFixed(2)} A,Tariff: INR ${SIM_STATE.tariff}/kWh\n`;
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `VoltEdge_NILM_v2.4_Simulated_Readings.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Exported simulated appliance and aggregate readings to CSV.');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+  </script>
+</body>
+</html>
